@@ -53,6 +53,7 @@ add_custom_target(
         TBB_LIBDIRS=$<TARGET_FILE_DIR:TBB::tbb>
     ${PY_EXECUTABLE} -m pip install
         --no-build-isolation
+        --ignore-installed
         --prefix build
         ./${PYTHON_BUILD_WORK_DIR}
     COMMENT "Build and install to work directory the oneTBB Python module"
