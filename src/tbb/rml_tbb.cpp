@@ -19,6 +19,8 @@
 #include "rml_tbb.h"
 #include "dynamic_link.h"
 
+#include <cstdlib>
+
 namespace tbb {
 namespace detail {
 namespace r1 {
@@ -80,10 +82,28 @@ const ::rml::versioned_object::version_type CLIENT_VERSION = 2;
         GET_INFO(my_call_with_server_info_routine),
     };
     status_type result;
-    if ( dynamic_link( RML_SERVER_NAME, server_link_table, 4, &library_handle ) ) {
+    const char* provider_path = std::getenv("PARALLEL_LAB_SHARED_WORKERS_PROVIDER");
+    bool linked = false;
+    if (provider_path) {
+#if _WIN32 || _WIN64
+        const bool absolute_path = provider_path[0] == '\\' || provider_path[0] == '/'
+            || (provider_path[0] != '\0' && provider_path[1] == ':');
+#else
+        const bool absolute_path = provider_path[0] == '/';
+#endif
+        if (absolute_path) {
+            linked = dynamic_link(provider_path, server_link_table, 4, &library_handle,
+                                  DYNAMIC_LINK_LOAD | DYNAMIC_LINK_LOCAL);
+        }
+    } else {
+        linked = dynamic_link(RML_SERVER_NAME, server_link_table, 4, &library_handle);
+    }
+    if (linked) {
         version_type server_version;
         result = (*open_factory_routine)( *this, server_version, CLIENT_VERSION );
-        // server_version can be checked here for incompatibility if necessary.
+        if (result == st_success && provider_path && server_version != CLIENT_VERSION) {
+            result = st_incompatible;
+        }
     } else {
         library_handle = nullptr;
         result = st_not_found;

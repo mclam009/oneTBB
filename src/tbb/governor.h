@@ -58,6 +58,7 @@ private:
     static rml::tbb_factory theRMLServerFactory;
 
     static bool UsePrivateRML;
+    static bool UseExplicitRML;
 
     // Flags for runtime-specific conditions
     static cpu_features_type cpu_features;

@@ -128,9 +128,18 @@ rml::tbb_server* governor::create_rml_server ( rml::tbb_client& client ) {
     if( !UsePrivateRML ) {
         ::rml::factory::status_type status = theRMLServerFactory.make_server( server, client );
         if( status != ::rml::factory::st_success ) {
+            if (UseExplicitRML) {
+                runtime_warning("explicit RML provider failed to create a server (status %x); refusing private RML fallback",
+                                status);
+                std::abort();
+            }
             UsePrivateRML = true;
             runtime_warning( "rml::tbb_factory::make_server failed with status %x, falling back on private rml", status );
         }
+    }
+    if (UseExplicitRML && !server) {
+        runtime_warning("explicit RML provider returned no server; refusing private RML fallback");
+        std::abort();
     }
     if ( !server ) {
         __TBB_ASSERT( UsePrivateRML, nullptr);
@@ -297,7 +306,12 @@ void governor::auto_terminate(void* tls) {
 }
 
 void governor::initialize_rml_factory () {
+    UseExplicitRML = std::getenv("PARALLEL_LAB_SHARED_WORKERS_PROVIDER") != nullptr;
     ::rml::factory::status_type res = theRMLServerFactory.open();
+    if (UseExplicitRML && res != ::rml::factory::st_success) {
+        runtime_warning("explicit RML provider could not be opened (status %x); refusing private RML fallback", res);
+        std::abort();
+    }
     UsePrivateRML = res != ::rml::factory::st_success;
 }
 
